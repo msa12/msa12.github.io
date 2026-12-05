@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tesla authorization callback</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    label { display: block; margin-top: 1.25rem; font-weight: 600; }
+    input, textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.95rem; padding: 0.5rem; }
+    button { margin-top: 0.5rem; margin-right: 0.5rem; padding: 0.4rem 0.8rem; }
+    .missing { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Tesla authorization</h1>
+  <p id="status">Reading the callback parameters…</p>
+  <label for="code">Authorization code</label>
+  <textarea id="code" rows="4" readonly></textarea>
+  <button type="button" id="copy-code">Copy code</button>
+  <label for="state">State</label>
+  <input id="state" type="text" readonly>
+  <button type="button" id="copy-state">Copy state</button>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get('code') || '';
+      var state = params.get('state') || '';
+      var error = params.get('error');
+      var desc = params.get('error_description');
+      var status = document.getElementById('status');
+      var codeEl = document.getElementById('code');
+      var stateEl = document.getElementById('state');
+      codeEl.value = code;
+      stateEl.value = state;
+      if (error) {
+        status.textContent = 'Authorization failed: ' + error + (desc ? ' — ' + desc : '');
+      } else if (code) {
+        status.textContent = 'Authorization succeeded. Copy the code below and return to the assistant.';
+      } else {
+        status.textContent = 'No authorization code was found in the URL.';
+        status.className = 'missing';
+      }
+      function copyFrom(el, btn, label) {
+        btn.addEventListener('click', function () {
+          if (!el.value) return;
+          function done() {
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = label; }, 1500);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(el.value).then(done, function () {
+              el.select();
+              document.execCommand('copy');
+              done();
+            });
+          } else {
+            el.select();
+            document.execCommand('copy');
+            done();
+          }
+        });
+      }
+      copyFrom(codeEl, document.getElementById('copy-code'), 'Copy code');
+      copyFrom(stateEl, document.getElementById('copy-state'), 'Copy state');
+    })();
+  </script>
+</body>
+</html>
